@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClaimWatch AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen">
+
+<div class="bg-gray-800 p-8 rounded-xl w-96">
+    <h2 class="text-2xl font-bold mb-4 text-center">Claim Analyzer</h2>
+
+    <form id="claimSubmitForm" class="space-y-3">
+
+        <input type="number" id="claimAmount" placeholder="Claim Amount" class="w-full p-2 rounded bg-gray-700">
+
+        <input type="number" id="daysSincePolicy" placeholder="Days Since Policy" class="w-full p-2 rounded bg-gray-700">
+
+        <input type="number" id="customerAge" placeholder="Customer Age" class="w-full p-2 rounded bg-gray-700">
+
+        <input type="number" id="priorClaims" placeholder="Prior Claims" class="w-full p-2 rounded bg-gray-700">
+
+        <button type="submit" class="w-full bg-green-500 p-2 rounded">
+            Analyze
+        </button>
+
+    </form>
+
+    <div id="analysisResult" class="mt-4 hidden"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    const claimSubmitForm = document.getElementById("claimSubmitForm");
+
+    claimSubmitForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const claimAmount = document.getElementById("claimAmount").value;
+        const daysSincePolicy = document.getElementById("daysSincePolicy").value;
+        const customerAge = document.getElementById("customerAge").value;
+        const priorClaims = document.getElementById("priorClaims").value;
+
+        if (!claimAmount || !daysSincePolicy || !customerAge || !priorClaims) {
+            alert("Please fill all fields");
+            return;
+        }
+
+        fetch("http://127.0.0.1:5000/predict", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                claim_amount: Number(claimAmount),
+                days_since_policy: Number(daysSincePolicy),
+                customer_age: Number(customerAge),
+                prior_claims: Number(priorClaims)
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+
+            const isFraud = data.prediction === 1;
+
+            const resultDiv = document.getElementById("analysisResult");
+
+            resultDiv.innerHTML = `
+                <div class="p-4 rounded-xl ${isFraud ? 'bg-red-500/20' : 'bg-green-500/20'}">
+                    <strong>${isFraud ? 'FRAUD ❌' : 'LEGITIMATE ✅'}</strong>
+                    <p>Confidence: ${data.confidence}%</p>
+                </div>
+            `;
+
+            resultDiv.classList.remove("hidden");
+        })
+        .catch(err => {
+            console.log("ERROR:", err);
+            alert("Backend error");
+        });
+    });
+
+});
+</script>
+
+</body>
+</html>
